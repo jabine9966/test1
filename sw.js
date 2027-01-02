@@ -16,6 +16,9 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'CLEAR_APP_CACHE') {
+    event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX)).map(key => caches.delete(key)))).then(() => event.ports[0] && event.ports[0].postMessage({ok:true})));
+  }
 });
 
 self.addEventListener('fetch', event => {
