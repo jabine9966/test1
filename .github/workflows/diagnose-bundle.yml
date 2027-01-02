@@ -18,23 +18,16 @@ jobs:
           gzip -t page.html.gz
           gzip -dc page.html.gz > page.html
           python - <<'PY'
-          import re, pathlib, json
+          import pathlib, re
           s=pathlib.Path('page.html').read_text()
           scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S|re.I)
           pathlib.Path('app-extracted.js').write_text('\n'.join(scripts))
           print('HTML chars:',len(s))
           print('Inline scripts:',len(scripts))
           print('JS chars:',sum(map(len,scripts)))
-          print('Script tags:',len(re.findall(r'<script',s,re.I)))
-          print('Fetch calls:',len(re.findall(r'fetch\\s*\\(',s)))
-          print('WebSocket calls:',len(re.findall(r'new\\s+WebSocket',s)))
-          print('Binance endpoint strings:')
-          for x in sorted(set(re.findall(r'https?[^\\s\x27\x22`]+',s))):
-              if 'binance' in x.lower() or '/fapi/' in x: print(' ',x[:240])
-          print('Likely endpoint references:')
-          for line in s.splitlines():
-              if '/fapi/' in line or 'binance' in line.lower() or 'WebSocket' in line or 'onerror' in line:
-                  print(line[:600])
+          print('Fetch calls:',s.count('fetch('))
+          print('WebSocket calls:',s.count('new WebSocket'))
+          print('Contains API hosts:',[x for x in ['fapi.binance.com','fstream.binance.com','data-api.binance.vision'] if x in s])
           PY
           node --check app-extracted.js
       - name: Test Binance public futures endpoints from runner
@@ -56,7 +49,7 @@ jobs:
               req=urllib.request.Request(url,headers={'User-Agent':'SOL-Intraday-Diagnostics/1.0'})
               with urllib.request.urlopen(req,timeout=15) as r:
                 body=r.read(400)
-                print(name, 'HTTP',r.status,'bytes',r.headers.get('Content-Length'),'sample',body[:160].decode('utf-8','replace'))
+                print(name,'HTTP',r.status,'bytes',r.headers.get('Content-Length'),'sample',body[:160].decode('utf-8','replace'))
             except Exception as e: print(name,'ERROR',repr(e))
           PY
       - uses: actions/upload-artifact@v4
