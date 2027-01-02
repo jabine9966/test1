@@ -1,1 +1,1 @@
-{"version":"1.1.1","released_at":"2027-01-02","notes":"Historical OI/CVD backfill, bounded storage, and throttled chart rendering."}
+{"version":"1.1.2","released_at":"2027-01-02","notes":"Fix startup chart initialization and define bounded chart history."}
