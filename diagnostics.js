@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const labels={price:'K线 / 价格结构',ticker:'行情快照',oi:'未平仓合约 OI',cvd:'CVD 主动成交估算',ratios:'多空结构',ws:'实时行情 / 成交流'};
-const state={};
+const state={};let wsOpen=0;
 const panel=document.createElement('section');
 panel.id='liveDataDiagnostics';
 panel.innerHTML='<div class="ld-head"><b>数据链路诊断</b><span id="ld-summary">正在检测接口…</span></div><div class="ld-grid" id="ld-grid"></div><p id="ld-detail">逐项显示请求结果。HTTP 451 表示接口按访问区域限制；浏览器无法绕过该限制。</p>';
@@ -13,7 +13,7 @@ function classify(url){if(url.includes('openInterest'))return'oi';if(url.include
 function explain(status,url){if(status===451)return'HTTP 451：Binance Futures 按当前网络出口所在区域限制访问。';if(status===429)return'HTTP 429：请求过于频繁，已触发接口限流。';if(status===403)return'HTTP 403：服务器拒绝访问。';return'HTTP '+status+' · '+url.split('?')[0]}
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async function(input,init){const url=typeof input==='string'?input:input?.url||'',key=classify(url);try{const response=await nativeFetch(input,init);if(key){if(response.ok)set(key,'ok','请求成功 · '+url.split('?')[0]);else set(key,'bad',explain(response.status,url))}return response}catch(error){if(key)set(key,'bad','请求未完成：网络连接、浏览器跨域或区域访问限制。'+(error?.message?'（'+error.message+'）':''));throw error}};
-if(window.WebSocket){const NativeWebSocket=window.WebSocket;window.WebSocket=function(url,protocols){const ws=protocols===undefined?new NativeWebSocket(url):new NativeWebSocket(url,protocols);ws.addEventListener('open',()=>set('ws','ok','WebSocket 已建立连接'));ws.addEventListener('error',()=>set('ws','bad','WebSocket 握手或连接失败；浏览器不公开握手状态码'));ws.addEventListener('close',()=>{if(state.ws?.status!=='ok')set('ws','warn','WebSocket 已断开，等待应用重连')});return ws};window.WebSocket.prototype=NativeWebSocket.prototype;Object.setPrototypeOf(window.WebSocket,NativeWebSocket)}
+if(window.WebSocket){const NativeWebSocket=window.WebSocket;window.WebSocket=function(url,protocols){const ws=protocols===undefined?new NativeWebSocket(url):new NativeWebSocket(url,protocols);ws.addEventListener('open',()=>{wsOpen++;set('ws','ok','WebSocket 已建立连接 · '+wsOpen+' 条活动连接')});ws.addEventListener('error',()=>set('ws','bad','WebSocket 握手或连接失败；浏览器不公开握手状态码'));ws.addEventListener('close',()=>{wsOpen=Math.max(0,wsOpen-1);set('ws','warn','有实时连接已断开 · 当前活动连接 '+wsOpen+' 条，等待应用重连')});return ws};window.WebSocket.prototype=NativeWebSocket.prototype;Object.setPrototypeOf(window.WebSocket,NativeWebSocket)}
 const mount=()=>{const hero=document.querySelector('.hero');if(hero&&!panel.isConnected)hero.insertAdjacentElement('afterend',panel);render()};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 window.addEventListener('online',()=>set('ws','warn','网络已恢复，等待下一轮接口请求'));
