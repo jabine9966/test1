@@ -1,1 +1,6 @@
-{"version":"1.0.0","name":"SOL Intraday PWA","updated":"2027-01-03","notes":"Initial integrated market analysis release"}
+{
+  "version": "1.0.1",
+  "name": "SOL Intraday PWA",
+  "updated": "2027-01-03",
+  "notes": "Add live data-source diagnostics and clearer browser loader errors"
+}
